@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كلاب السيجة وإكس أو</title>
+  <meta name="theme-color" content="#07152f" />
+  <meta name="description" content="لعبة كلاب السيجة وإكس أو - تحديات ذكية بالكلاب" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap');
+    body {
+      font-family: 'Cairo', sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .board-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+    .board-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+    .cell-box {
+      aspect-ratio: 1 / 1;
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.2s ease;
+    }
+    .cell-box:active {
+      transform: scale(0.95);
+    }
+    .dog-token {
+      width: 82%;
+      height: 82%;
+      border-radius: 0.85rem;
+      object-fit: cover;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .dog-selected {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 3px #facc15, 0 10px 20px rgba(250, 204, 21, 0.45);
+    }
+    @keyframes spinJump {
+      0% { transform: translateY(0) rotate(0deg) scale(1); }
+      45% { transform: translateY(-28%) rotate(190deg) scale(1.22); }
+      80% { transform: translateY(4%) rotate(360deg) scale(1.06); }
+      100% { transform: translateY(0) rotate(360deg) scale(1); }
+    }
+    .dog-celebrate {
+      animation: spinJump 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes heroFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .hero-float {
+      animation: heroFloat 2.8s ease-in-out infinite;
+    }
+    .valid-target {
+      box-shadow: inset 0 0 0 3px rgba(52, 211, 153, 0.85);
+      background-color: rgba(16, 185, 129, 0.18) !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-start p-3 md:p-5">
+
+  <!-- Main Landing / Cover Screen (الواجهة الرئيسية وشكل التطبيق الخارجي للعبة) -->
+  <section id="homeScreen" class="w-full max-w-2xl bg-gradient-to-b from-slate-900 via-slate-900/95 to-slate-950 border-2 border-amber-500/40 rounded-3xl p-5 md:p-8 shadow-2xl flex flex-col items-center text-center my-auto relative overflow-hidden">
+    <!-- App Window Top Bar -->
+    <div class="w-full flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-2xl px-3.5 py-2 mb-5">
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+        <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+      </div>
+      <span class="text-[11px] font-black text-slate-400 tracking-wide">SEEGA & XOX DOGS • v2.0</span>
+      <span class="text-xs font-black text-amber-400">🪙 <span id="homeTopCoins">250</span></span>
+    </div>
+
+    <!-- Custom Game App Emblem / External Cover Icon -->
+    <div class="relative mb-4 hero-float">
+      <div class="w-28 h-28 md:w-32 md:h-32 rounded-[2rem] bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 p-1 shadow-[0_14px_35px_rgba(245,158,11,0.45)]">
+        <div class="w-full h-full rounded-[1.8rem] bg-slate-950 flex flex-col items-center justify-center relative overflow-hidden">
+          <div class="grid grid-cols-3 gap-1 opacity-25 absolute inset-2">
+            <div class="bg-amber-400 rounded"></div><div class="bg-slate-700 rounded"></div><div class="bg-sky-400 rounded"></div>
+            <div class="bg-slate-700 rounded"></div><div class="bg-amber-400 rounded"></div><div class="bg-slate-700 rounded"></div>
+            <div class="bg-sky-400 rounded"></div><div class="bg-slate-700 rounded"></div><div class="bg-amber-400 rounded"></div>
+          </div>
+          <div class="relative z-10 flex items-center -space-x-3 space-x-reverse">
+            <img id="homeP1Img" src="" alt="فريق الشفق" class="w-12 h-12 md:w-14 md:h-14 rounded-2xl object-cover border-2 border-amber-400 shadow-lg transform -rotate-6" />
+            <img id="homeP2Img" src="" alt="فريق الواحة" class="w-12 h-12 md:w-14 md:h-14 rounded-2xl object-cover border-2 border-sky-400 shadow-lg transform rotate-6" />
+          </div>
+          <span class="relative z-10 mt-1.5 text-[10px] font-black tracking-wider bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full">
+            5×5 • XOX
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <h1 class="text-2xl md:text-4xl font-black text-white tracking-tight">
+      كلاب <span class="text-amber-400">السيجة</span> و<span class="text-sky-400">إكس أو</span>
+    </h1>
+    <p class="text-xs md:text-sm text-slate-300 max-w-md mt-2 leading-relaxed">
+      اختر ساحة التحدي، درّب أقوى سلالات الكلاب الواقعية، وخُض مواجهات ذكية بالصوت والحركة.
+    </p>
+
+    <!-- Selected Breeds Showcase Strip -->
+    <div class="flex items-center justify-center gap-3 bg-slate-800/70 border border-slate-700/80 rounded-2xl px-4 py-2 mt-4 text-xs">
+      <span id="homeP1Name" class="font-black text-amber-300">سلوقي عربي أصيل</span>
+      <span class="text-slate-500 font-black">⚔️</span>
+      <span id="homeP2Name" class="font-black text-sky-300">راعي ألماني داكن</span>
+    </div>
+
+    <!-- Mode Selection Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-lg mt-5">
+      <button id="startSeegaCoverBtn" type="button" class="group bg-gradient-to-br from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 rounded-2xl p-4 text-right shadow-lg transition transform hover:-translate-y-0.5">
+        <div class="flex items-center justify-between">
+          <span class="text-2xl">🏁</span>
+          <span class="bg-slate-950/20 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-lg">5×5</span>
+        </div>
+        <div class="font-black text-base mt-2">ابدأ السيجة الكلاسيكية</div>
+        <div class="text-[11px] font-bold text-slate-900/80 mt-0.5">رصّ 12 كلباً وأسر الخصم بالشطيرة</div>
+      </button>
+
+      <button id="startXoCoverBtn" type="button" class="group bg-gradient-to-br from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white rounded-2xl p-4 text-right shadow-lg transition transform hover:-translate-y-0.5">
+        <div class="flex items-center justify-between">
+          <span class="text-2xl">❌⭕</span>
+          <span class="bg-white/20 text-white text-[10px] font-black px-2 py-0.5 rounded-lg">3×3</span>
+        </div>
+        <div class="font-black text-base mt-2">ابدأ إكس أو المطوّر</div>
+        <div class="text-[11px] font-bold text-sky-100/90 mt-0.5">حرّك الكلاب الثلاثة واربح بأي اتجاه</div>
+      </button>
+    </div>
+
+    <!-- Secondary Cover Actions -->
+    <div class="flex flex-wrap items-center justify-center gap-2.5 mt-4 w-full max-w-lg">
+      <button id="homeOpponentBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-xs font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5">
+        <span>🤖</span><span id="homeOpponentLabel">الخصم: ذكاء اصطناعي</span>
+      </button>
+      <button id="homeShopBtn" type="button" class="bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5">
+        <span>🏪</span><span>متجر السلالات (<span id="homeCoinCount">250</span> 🪙)</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Active Game Arena Wrapper -->
+  <div id="gameScreen" class="hidden w-full flex-col items-center">
+
+    <!-- Header -->
+    <header class="w-full max-w-2xl bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3 mb-2.5 shadow-xl flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="backHomeBtn" type="button" title="الواجهة الرئيسية" aria-label="الواجهة الرئيسية" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-sm font-bold p-2 rounded-xl transition shrink-0">
+          🏠
+        </button>
+        <div class="min-w-0">
+          <h1 class="text-base md:text-lg font-black text-amber-400 flex items-center gap-1.5 truncate">
+            <span>🐾 كلاب السيجة وإكس أو</span>
+          </h1>
+          <p id="statusText" class="text-xs text-slate-200 mt-0.5 font-bold truncate">دورك: اختر خانة لوضع كلبك</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="bg-amber-500/15 border border-amber-400/40 px-2.5 py-1.5 rounded-xl text-xs font-black text-amber-300">
+          🪙 <span id="coinCount">250</span>
+        </div>
+        <button id="shopToggleBtn" type="button" title="متجر الكلاب" aria-label="متجر الكلاب" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold p-2 rounded-xl shadow transition">
+          🏪
+        </button>
+        <button id="musicToggleBtn" type="button" title="تشغيل/إيقاف الموسيقى" aria-label="الموسيقى" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-sm font-bold p-2 rounded-xl transition opacity-60">
+          🎵
+        </button>
+        <select id="musicStyleSelect" title="نوع الموسيقى" aria-label="نوع الموسيقى" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-bold py-2 px-1.5 rounded-xl transition cursor-pointer outline-none">
+          <option value="hype">🔥</option>
+          <option value="loud">⚡</option>
+          <option value="classic">🎻</option>
+          <option value="modern">🎧</option>
+        </select>
+        <button id="soundToggleBtn" type="button" title="كتم/تشغيل المؤثرات" aria-label="المؤثرات الصوتية" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-emerald-300 text-sm font-bold p-2 rounded-xl transition">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Compact Icon Control Bar -->
+    <section class="w-full max-w-2xl bg-slate-900/80 border border-slate-800 rounded-2xl p-2 mb-2.5 flex flex-wrap items-center justify-center gap-1.5">
+      <button id="modeSeegaBtn" type="button" title="لعبة السيجة 5×5" class="bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-2 rounded-xl shadow transition flex items-center gap-1">
+        <span>🏁</span><span>5×5</span>
+      </button>
+      <button id="modeXoBtn" type="button" title="إكس أو المطوّر" class="bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs px-2.5 py-2 rounded-xl transition flex items-center gap-1">
+        <span>❌⭕</span>
+      </button>
+      <button id="opponentBtn" type="button" title="تبديل الخصم (ذكاء اصطناعي / لاعبان)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-sm font-bold px-2.5 py-2 rounded-xl transition">
+        🤖
+      </button>
+      <button id="resetBtn" type="button" title="إعادة الجولة" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-rose-300 text-sm font-bold px-2.5 py-2 rounded-xl transition">
+        🔄
+      </button>
+      <button id="placeModeToggleBtn" type="button" title="طريقة الرص (اثنان باثنين / واحد بواحد)" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-black px-2.5 py-2 rounded-xl transition">
+        ✌️2
+      </button>
+      <button id="randomPlaceBtn" type="button" title="رص عشوائي للسيجة" class="bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-300 text-sm font-bold px-2.5 py-2 rounded-xl transition">
+        🎲
+      </button>
+      <button id="testBarkBtn" type="button" title="نباح" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200 text-sm font-bold px-2.5 py-2 rounded-xl transition">
+        🐕
+      </button>
+      <button id="testHowlBtn" type="button" title="عواء" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 text-sm font-bold px-2.5 py-2 rounded-xl transition">
+        🐺
+      </button>
+    </section>
+
+    <!-- Players Score & Breed Cards -->
+    <section class="w-full max-w-2xl grid grid-cols-2 gap-2.5 mb-3">
+      <div id="p1Card" class="bg-slate-900/90 border-2 border-amber-400 rounded-2xl p-2.5 flex items-center justify-between transition">
+        <div class="flex items-center gap-2.5">
+          <img id="p1Avatar" src="" alt="فريق الشفق" class="w-11 h-11 rounded-xl object-cover border-2 border-amber-400" />
+          <div>
+            <div class="text-xs font-black text-amber-300">فريق الشفق (1)</div>
+            <div id="p1BreedName" class="text-[11px] text-slate-400">سلوقي عربي أصيل</div>
+          </div>
+        </div>
+        <div class="text-left">
+          <div id="p1Count" class="text-base font-black text-white">0</div>
+          <div class="text-[10px] text-slate-400">على الرقعة</div>
+        </div>
+      </div>
+
+      <div id="p2Card" class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-2.5 flex items-center justify-between transition">
+        <div class="flex items-center gap-2.5">
+          <img id="p2Avatar" src="" alt="فريق الواحة" class="w-11 h-11 rounded-xl object-cover border-2 border-sky-400" />
+          <div>
+            <div id="p2Title" class="text-xs font-black text-sky-300">فريق الواحة (الذكاء)</div>
+            <div id="p2BreedName" class="text-[11px] text-slate-400">راعي ألماني داكن</div>
+          </div>
+        </div>
+        <div class="text-left">
+          <div id="p2Count" class="text-base font-black text-white">0</div>
+          <div class="text-[10px] text-slate-400">على الرقعة</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Board Container -->
+    <main class="w-full max-w-md bg-slate-900/95 border border-slate-700/90 p-3.5 rounded-3xl shadow-2xl relative overflow-hidden">
+      <div id="boardContainer" class="board-grid-5"></div>
+      <!-- Celebration Overlay -->
+      <div id="celebrationOverlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-xs flex flex-col items-center justify-center text-center p-4 z-30 pointer-events-none">
+        <div class="text-5xl mb-2 animate-bounce">🏆🎉🐾</div>
+        <div id="celebrationTitle" class="text-xl font-black text-amber-300 drop-shadow">مبروك الفوز!</div>
+        <div class="text-xs text-slate-200 mt-1">تبدأ جولة جديدة الآن...</div>
+      </div>
+    </main>
+
+    <!-- Rule Reminder Footer -->
+    <footer class="w-full max-w-2xl mt-3 bg-slate-900/70 border border-slate-800 rounded-2xl p-3 text-xs text-slate-300 leading-relaxed">
+      <div id="ruleHint" class="font-medium">
+        📌 <strong>قواعد السيجة (5×5):</strong> رصّ 12 كلباً لكل فريق مع إبقاء المربع الأوسط خالياً، ثم حرّك خطوة أفقية أو رأسية لأسر كلاب الخصم بالشطيرة.
+      </div>
+    </footer>
+  </div>
+
+  <!-- Dog Shop Modal -->
+  <div id="shopModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black text-amber-400">🏪 متجر الكلاب الواقعية</h2>
+          <p class="text-xs text-slate-400">اختر سلالة لكل فريق أو افتح سلالات جديدة برصيدك الذهبي</p>
+        </div>
+        <button id="closeShopBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">
+          ✕ إغلاق
+        </button>
+      </div>
+      <div id="shopGrid" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <script>
+    // --- SVG Fallback Generator ---
+    const makeFallbackSvg = (emoji, bg) =>
+      `data:image/svg+xml;utf8,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="22" fill="${bg}"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="62">${emoji}</text></svg>`
+      )}`;
+
+    // --- Realistic Dog Breeds Catalog ---
+    const DOG_BREEDS = [
+      {
+        id: 'saluki',
+        name: 'سلوقي عربي أصيل',
+        desc: 'رشيق وسريع الحركة في الرمال',
+        price: 0,
+        img: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=300&q=80',
+        fallback: makeFallbackSvg('🐕', '#b45309')
+      },
+      {
+        id: 'german_shepherd',
+        name: 'راعي ألماني داكن',
+        desc: 'حارس تكتيكي شديد الذكاء',
+        price: 0,
+        img: 'https://images.unsplash.com/photo-1589941013453-ec89f33b5e95?auto=format&fit=crop&w=300&q=80',
+        fallback: makeFallbackSvg('🐕‍🦺', '#1d4ed8')
+      },
+      {
+        id: 'husky',
+        name: 'هاسكي قطبي فضي',
+        desc: 'عيون ثاقبة ونباح حاد مميز',
+        price: 100,
+        img: 'https://images.unsplash.com/photo-1605568427561-40dd23c2acea?auto=format&fit=crop&w=300&q=80',
+        fallback: makeFallbackSvg('🐺', '#0369a1')
+      },
+      {
+        id: 'doberman',
+        name: 'دوبرمان ملكي',
+        desc: 'هيبة عالية وسرعة في الإطباق',
+        price: 150,
+        img: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=300&q=80',
+        fallback: makeFallbackSvg('🐕', '#334155')
+      },
+      {
+        id: 'golden',
+        name: 'غولدن ريتريفر ذهبي',
+        desc: 'متوازن وهادئ في المناورات',
+        price: 180,
+        img: 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=300&q=80',
+        fallback: makeFallbackSvg('🦮', '#d97706')
+      },
+      {
+        id: 'beagle',
+        name: 'بيغل ثلاثي الألوان',
+        desc: 'صياد ماهر يتتبع الثغرات',
+        price: 220,
+        img: 'https://images.unsplash.com/photo-1505628346881-b72b27e84530?auto=format&fit=crop&w=300&q=80',
+        fallback: makeFallbackSvg('🐶', '#9a3412')
+      },
+      {
+        id: 'pomeranian',
+        name: 'بوميرانيان كثيف الفراء',
+        desc: 'صغير الحجم بنباح حاد وسريع',
+        price: 260,
+        img: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=300&q=80',
+        fallback: makeFallbackSvg('🐩', '#be185d')
+      },
+      {
+        id: 'rottweiler',
+        name: 'روتوايلر قوي',
+        desc: 'صلابة دفاعية في خطوط المواجهة',
+        price: 320,
+        img: 'https://images.unsplash.com/photo-1567752881298-894bb81f9379?auto=format&fit=crop&w=300&q=80',
+        fallback: makeFallbackSvg('🐕‍🦺', '#1e293b')
+      }
+    ];
+
+    // --- Sound & Music Engine (Web Audio API) ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.soundEnabled = true;
+        this.musicEnabled = false;
+        this.musicStyle = 'hype';
+        this.musicTimer = null;
+        this.stepIndex = 0;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      createNoiseBuffer(duration = 0.2) {
+        const sampleRate = this.ctx.sampleRate;
+        const length = Math.floor(sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, length, sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buffer;
+      }
+
+      playSharpBark(pitchBoost = 1) {
+        if (!this.soundEnabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        const triggerSingleBark = (offset, scaleFreq, peakVol) => {
+          const now = this.ctx.currentTime + offset;
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const oscSub = this.ctx.createOscillator();
+          const vocalFilter = this.ctx.createBiquadFilter();
+          const formantFilter = this.ctx.createBiquadFilter();
+          const vocalGain = this.ctx.createGain();
+
+          osc1.type = 'sawtooth';
+          osc2.type = 'triangle';
+          oscSub.type = 'sine';
+
+          const f0 = 340 * pitchBoost * scaleFreq;
+          osc1.frequency.setValueAtTime(f0 * 0.85, now);
+          osc1.frequency.exponentialRampToValueAtTime(f0 * 2.15, now + 0.028);
+          osc1.frequency.exponentialRampToValueAtTime(f0 * 0.65, now + 0.14);
+
+          osc2.frequency.setValueAtTime(f0 * 1.4, now);
+          osc2.frequency.exponentialRampToValueAtTime(f0 * 2.9, now + 0.025);
+          osc2.frequency.exponentialRampToValueAtTime(f0 * 0.8, now + 0.13);
+
+          oscSub.frequency.setValueAtTime(160 * pitchBoost, now);
+          oscSub.frequency.exponentialRampToValueAtTime(95 * pitchBoost, now + 0.14);
+
+          vocalFilter.type = 'bandpass';
+          vocalFilter.frequency.setValueAtTime(880 * pitchBoost, now);
+          vocalFilter.Q.setValueAtTime(2.6, now);
+
+          formantFilter.type = 'peaking';
+          formantFilter.frequency.setValueAtTime(1450 * pitchBoost, now);
+          formantFilter.gain.setValueAtTime(9, now);
+
+          vocalGain.gain.setValueAtTime(0.001, now);
+          vocalGain.gain.linearRampToValueAtTime(peakVol, now + 0.015);
+          vocalGain.gain.exponentialRampToValueAtTime(peakVol * 0.25, now + 0.075);
+          vocalGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+          osc1.connect(vocalFilter);
+          osc2.connect(vocalFilter);
+          oscSub.connect(vocalFilter);
+          vocalFilter.connect(formantFilter);
+          formantFilter.connect(vocalGain);
+          vocalGain.connect(this.ctx.destination);
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.createNoiseBuffer(0.15);
+          const noiseFilter = this.ctx.createBiquadFilter();
+          const noiseGain = this.ctx.createGain();
+
+          noiseFilter.type = 'bandpass';
+          noiseFilter.frequency.setValueAtTime(1350 * pitchBoost, now);
+          noiseFilter.Q.setValueAtTime(1.5, now);
+
+          noiseGain.gain.setValueAtTime(0.001, now);
+          noiseGain.gain.linearRampToValueAtTime(peakVol * 0.55, now + 0.014);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+          noise.connect(noiseFilter);
+          noiseFilter.connect(noiseGain);
+          noiseGain.connect(this.ctx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          oscSub.start(now);
+          noise.start(now);
+
+          osc1.stop(now + 0.17);
+          osc2.stop(now + 0.17);
+          oscSub.stop(now + 0.17);
+          noise.stop(now + 0.15);
+        };
+
+        triggerSingleBark(0, 0.92, 0.36);
+        triggerSingleBark(0.14, 1.08, 0.46);
+      }
+
+      playHowl(loud = false) {
+        if (!this.soundEnabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const subOsc = this.ctx.createOscillator();
+        const overtone = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        subOsc.type = 'triangle';
+        overtone.type = 'sine';
+
+        const peakFreq = loud ? 740 : 640;
+        const peakGain = loud ? 0.55 : 0.34;
+
+        osc.frequency.setValueAtTime(310, now);
+        osc.frequency.exponentialRampToValueAtTime(peakFreq, now + 0.32);
+        osc.frequency.linearRampToValueAtTime(peakFreq * 0.92, now + 0.95);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 1.55);
+
+        subOsc.frequency.setValueAtTime(155, now);
+        subOsc.frequency.exponentialRampToValueAtTime(peakFreq * 0.5, now + 0.32);
+        subOsc.frequency.linearRampToValueAtTime(peakFreq * 0.46, now + 0.95);
+        subOsc.frequency.exponentialRampToValueAtTime(130, now + 1.55);
+
+        overtone.frequency.setValueAtTime(620, now);
+        overtone.frequency.exponentialRampToValueAtTime(peakFreq * 1.5, now + 0.35);
+        overtone.frequency.exponentialRampToValueAtTime(390, now + 1.55);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(loud ? 1350 : 980, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(peakGain, now + 0.18);
+        gain.gain.setValueAtTime(peakGain * 0.88, now + 1.0);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.58);
+
+        osc.connect(filter);
+        subOsc.connect(filter);
+        overtone.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        subOsc.start(now);
+        overtone.start(now);
+        osc.stop(now + 1.6);
+        subOsc.stop(now + 1.6);
+        overtone.stop(now + 1.6);
+      }
+
+      playVictoryFanfare() {
+        if (!this.soundEnabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        const times = [0, 0.12, 0.24, 0.38, 0.56, 0.72];
+        const durations = [0.14, 0.14, 0.16, 0.2, 0.16, 0.45];
+
+        notes.forEach((freq, i) => {
+          const now = this.ctx.currentTime + times[i];
+          const osc = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc2.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 1.5, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.28, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + durations[i]);
+
+          osc.connect(gain);
+          osc2.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now);
+          osc2.start(now);
+          osc.stop(now + durations[i] + 0.02);
+          osc2.stop(now + durations[i] + 0.02);
+        });
+      }
+
+      triggerDrumHit(now, isKick) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        if (isKick) {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        } else {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(920, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        }
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      setMusicStyle(style) {
+        this.musicStyle = style;
+        this.stepIndex = 0;
+        if (this.musicEnabled) {
+          this.stopMusic();
+          this.startMusic();
+        }
+      }
+
+      stopMusic() {
+        if (this.musicTimer) {
+          clearInterval(this.musicTimer);
+          this.musicTimer = null;
+        }
+      }
+
+      startMusic() {
+        this.ensureContext();
+        this.stopMusic();
+
+        const tracks = {
+          hype: {
+            tempo: 230,
+            lead: [293.66, 311.13, 369.99, 392.00, 440.00, 466.16, 440.00, 392.00, 369.99, 392.00, 440.00, 587.33, 466.16, 440.00, 369.99, 293.66],
+            bass: [146.83, 146.83, 220.00, 146.83, 196.00, 196.00, 220.00, 196.00, 185.00, 185.00, 220.00, 185.00, 146.83, 220.00, 185.00, 146.83],
+            wave: 'sawtooth',
+            drums: true
+          },
+          classic: {
+            tempo: 340,
+            lead: [261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 329.63, 293.66, 349.23, 440.00, 523.25, 440.00, 392.00, 329.63, 293.66, 261.63],
+            bass: [130.81, 130.81, 130.81, 130.81, 196.00, 196.00, 196.00, 196.00, 174.61, 174.61, 174.61, 174.61, 196.00, 196.00, 130.81, 130.81],
+            wave: 'sine',
+            drums: false
+          },
+          modern: {
+            tempo: 205,
+            lead: [220.00, 0, 261.63, 329.63, 392.00, 329.63, 261.63, 246.94, 220.00, 261.63, 329.63, 440.00, 392.00, 329.63, 293.66, 246.94],
+            bass: [110.00, 110.00, 220.00, 110.00, 130.81, 130.81, 261.63, 130.81, 146.83, 146.83, 293.66, 146.83, 164.81, 164.81, 329.63, 164.81],
+            wave: 'triangle',
+            drums: true
+          },
+          loud: {
+            tempo: 155,
+            lead: [164.81, 164.81, 329.63, 196.00, 220.00, 246.94, 329.63, 293.66, 164.81, 329.63, 392.00, 329.63, 246.94, 220.00, 196.00, 164.81],
+            bass: [82.41, 82.41, 164.81, 82.41, 98.00, 98.00, 196.00, 98.00, 110.00, 110.00, 220.00, 110.00, 123.47, 123.47, 246.94, 82.41],
+            wave: 'sawtooth',
+            drums: true
+          }
+        };
+
+        const current = tracks[this.musicStyle] || tracks.hype;
+
+        this.musicTimer = setInterval(() => {
+          if (!this.musicEnabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const idx = this.stepIndex % current.lead.length;
+          const noteFreq = current.lead[idx];
+
+          if (noteFreq > 0) {
+            const leadOsc = this.ctx.createOscillator();
+            const leadFilter = this.ctx.createBiquadFilter();
+            const leadGain = this.ctx.createGain();
+            leadOsc.type = current.wave;
+            leadOsc.frequency.setValueAtTime(noteFreq, now);
+            leadFilter.type = 'lowpass';
+            leadFilter.frequency.setValueAtTime(
+              this.musicStyle === 'loud' ? 2400 : (this.musicStyle === 'classic' ? 950 : 1450),
+              now
+            );
+            const peak = this.musicStyle === 'loud' ? 0.14 : (this.musicStyle === 'classic' ? 0.095 : 0.075);
+            leadGain.gain.setValueAtTime(0.001, now);
+            leadGain.gain.linearRampToValueAtTime(peak, now + 0.025);
+            leadGain.gain.exponentialRampToValueAtTime(0.001, now + (current.tempo / 1000) * 0.92);
+            leadOsc.connect(leadFilter);
+            leadFilter.connect(leadGain);
+            leadGain.connect(this.ctx.destination);
+            leadOsc.start(now);
+            leadOsc.stop(now + (current.tempo / 1000) * 0.95);
+          }
+
+          const bassOsc = this.ctx.createOscillator();
+          const bassGain = this.ctx.createGain();
+          bassOsc.type = this.musicStyle === 'loud' ? 'sawtooth' : 'triangle';
+          bassOsc.frequency.setValueAtTime(current.bass[idx], now);
+          bassGain.gain.setValueAtTime(0.001, now);
+          bassGain.gain.linearRampToValueAtTime(
+            this.musicStyle === 'loud' ? 0.17 : (this.musicStyle === 'classic' ? 0.07 : 0.11),
+            now + 0.02
+          );
+          bassGain.gain.exponentialRampToValueAtTime(0.001, now + (current.tempo / 1000) * 0.92);
+          bassOsc.connect(bassGain);
+          bassGain.connect(this.ctx.destination);
+          bassOsc.start(now);
+          bassOsc.stop(now + (current.tempo / 1000) * 0.95);
+
+          if (current.drums) {
+            this.triggerDrumHit(now, idx % 2 === 0);
+            if (idx % 2 === 1 || this.musicStyle === 'loud') this.triggerDrumHit(now, false);
+          }
+
+          this.stepIndex++;
+        }, current.tempo);
+      }
+
+      toggleMusic() {
+        this.musicEnabled = !this.musicEnabled;
+        if (this.musicEnabled) {
+          this.startMusic();
+        } else {
+          this.stopMusic();
+        }
+        return this.musicEnabled;
+      }
+    }
+
+    // --- Game State ---
+    const sound = new SoundEngine();
+    let aiTimeout = null;
+    let restartTimeout = null;
+
+    const state = {
+      mode: 'seega', // 'seega' | 'xo'
+      vsAI: true,
+      turn: 1,
+      phase: 'place', // 'place' | 'move' | 'over'
+      seegaPlaceStep: 2, // 2 = اثنان باثنين, 1 = واحد بواحد
+      turnPlacedInStep: 0,
+      board: [],
+      xoMoved: [],
+      placedCount: { 1: 0, 2: 0 },
+      selected: null,
+      celebratingCell: null,
+      validMoves: [],
+      coins: Number(localStorage.getItem('dog_game_coins') || 250),
+      unlocked: JSON.parse(localStorage.getItem('dog_game_unlocked') || '["saluki","german_shepherd"]'),
+      teamBreed: {
+        1: localStorage.getItem('dog_game_p1') || 'saluki',
+        2: localStorage.getItem('dog_game_p2') || 'german_shepherd'
+      }
+    };
+
+    function saveProgress() {
+      localStorage.setItem('dog_game_coins', String(state.coins));
+      localStorage.setItem('dog_game_unlocked', JSON.stringify(state.unlocked));
+      localStorage.setItem('dog_game_p1', state.teamBreed[1]);
+      localStorage.setItem('dog_game_p2', state.teamBreed[2]);
+    }
+
+    function getBreed(player) {
+      return DOG_BREEDS.find(b => b.id === state.teamBreed[player]) || DOG_BREEDS[0];
+    }
+
+    function countPieces(player) {
+      let total = 0;
+      for (let r = 0; r < state.board.length; r++) {
+        for (let c = 0; c < state.board.length; c++) {
+          if (state.board[r][c] === player) total++;
+        }
+      }
+      return total;
+    }
+
+    // --- Initialize Game ---
+    function initGame() {
+      if (aiTimeout) {
+        clearTimeout(aiTimeout);
+        aiTimeout = null;
+      }
+      if (restartTimeout) {
+        clearTimeout(restartTimeout);
+        restartTimeout = null;
+      }
+      const overlay = document.getElementById('celebrationOverlay');
+      if (overlay) overlay.classList.add('hidden');
+
+      const size = state.mode === 'seega' ? 5 : 3;
+      state.board = Array.from({ length: size }, () => Array(size).fill(0));
+      state.turn = 1;
+      state.phase = 'place';
+      state.turnPlacedInStep = 0;
+      state.placedCount = { 1: 0, 2: 0 };
+      state.selected = null;
+      state.celebratingCell = null;
+      state.validMoves = [];
+
+      const randomBtn = document.getElementById('randomPlaceBtn');
+      const placeModeBtn = document.getElementById('placeModeToggleBtn');
+      const ruleHint = document.getElementById('ruleHint');
+
+      if (state.mode === 'seega') {
+        randomBtn.classList.remove('hidden');
+        placeModeBtn.classList.remove('hidden');
+        const stepLabel = state.seegaPlaceStep === 2 ? 'اثنان باثنين (كلبان في كل دور)' : 'واحد بواحد';
+        ruleHint.innerHTML = `📌 <strong>قواعد السيجة (5×5):</strong> رصّ 12 كلباً لكل فريق بنظام <strong>${stepLabel}</strong> مع إبقاء المربع الأوسط خالياً، ثم حرّك خطوة أفقية أو رأسية لأسر كلاب الخصم بالشطيرة.`;
+      } else {
+        randomBtn.classList.add('hidden');
+        placeModeBtn.classList.add('hidden');
+        state.board = [
+          [2, 2, 2],
+          [0, 0, 0],
+          [1, 1, 1]
+        ];
+        state.xoMoved = [
+          [false, false, false],
+          [false, false, false],
+          [false, false, false]
+        ];
+        state.placedCount = { 1: 3, 2: 3 };
+        state.phase = 'move';
+        ruleHint.innerHTML = '📌 <strong>قواعد إكس أو المطوّر (XOX):</strong> حرّك الكلاب الثلاثة من أماكنها إلى أي مربع خالٍ؛ فور رصّ الكلاب الثلاثة أفقياً أو رأسياً أو قطرياً (مخروطياً) تفوز وتنطلق موسيقى الاحتفال وتبدأ جولة جديدة.';
+      }
+
+      renderAll();
+    }
+
+    // --- Seega Random Placement ---
+    function autoRandomPlaceSeega() {
+      if (state.mode !== 'seega') return;
+      if (aiTimeout) {
+        clearTimeout(aiTimeout);
+        aiTimeout = null;
+      }
+
+      const cells = [];
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (r === 2 && c === 2) continue;
+          cells.push([r, c]);
+        }
+      }
+
+      for (let i = cells.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cells[i], cells[j]] = [cells[j], cells[i]];
+      }
+
+      state.board = Array.from({ length: 5 }, () => Array(5).fill(0));
+      cells.slice(0, 12).forEach(([r, c]) => { state.board[r][c] = 1; });
+      cells.slice(12, 24).forEach(([r, c]) => { state.board[r][c] = 2; });
+
+      state.placedCount = { 1: 12, 2: 12 };
+      state.phase = 'move';
+      state.turn = 1;
+      state.selected = null;
+      state.validMoves = [];
+      sound.playSharpBark(1.2);
+      renderAll();
+    }
+
+    // --- Valid Moves Calculation ---
+    function getValidMoves(r, c) {
+      const moves = [];
+      const size = state.board.length;
+
+      if (state.mode === 'seega') {
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size && state.board[nr][nc] === 0) {
+            moves.push([nr, nc]);
+          }
+        }
+      } else {
+        for (let nr = 0; nr < size; nr++) {
+          for (let nc = 0; nc < size; nc++) {
+            if (state.board[nr][nc] === 0) {
+              moves.push([nr, nc]);
+            }
+          }
+        }
+      }
+      return moves;
+    }
+
+    function hasAnyMove(player) {
+      const size = state.board.length;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (state.board[r][c] === player && getValidMoves(r, c).length > 0) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // --- Seega Sandwich Capture ---
+    function checkSeegaCaptures(r, c, player) {
+      const opp = player === 1 ? 2 : 1;
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      let captured = 0;
+
+      for (const [dr, dc] of dirs) {
+        const mr = r + dr;
+        const mc = c + dc;
+        const br = r + dr * 2;
+        const bc = c + dc * 2;
+
+        if (br >= 0 && br < 5 && bc >= 0 && bc < 5) {
+          if (mr === 2 && mc === 2) continue;
+          if (state.board[mr][mc] === opp && state.board[br][bc] === player) {
+            state.board[mr][mc] = 0;
+            captured++;
+          }
+        }
+      }
+      return captured;
+    }
+
+    // --- XO Win Condition ---
+    function checkXOWin(player) {
+      let movedCount = 0;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          if (state.board[r][c] === player && state.xoMoved[r][c]) {
+            movedCount++;
+          }
+        }
+      }
+      if (movedCount < 3) return false;
+
+      const lines = [
+        [[0, 0], [0, 1], [0, 2]],
+        [[1, 0], [1, 1], [1, 2]],
+        [[2, 0], [2, 1], [2, 2]],
+        [[0, 0], [1, 0], [2, 0]],
+        [[0, 1], [1, 1], [2, 1]],
+        [[0, 2], [1, 2], [2, 2]],
+        [[0, 0], [1, 1], [2, 2]],
+        [[0, 2], [1, 1], [2, 0]]
+      ];
+
+      for (const line of lines) {
+        if (line.every(([r, c]) => state.board[r][c] === player)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // --- End Game & Celebration Handler ---
+    function endGame(winner) {
+      state.phase = 'over';
+      state.selected = null;
+      state.validMoves = [];
+
+      if (winner === 1) {
+        state.coins += 50;
+        saveProgress();
+      }
+
+      const winnerName = winner === 1
+        ? '🏆 فاز فريق الشفق (1)!'
+        : (state.vsAI ? '🤖 فاز فريق الواحة (الذكاء)!' : '🏆 فاز فريق الواحة (2)!');
+
+      renderAll();
+
+      if (state.mode === 'xo') {
+        sound.playVictoryFanfare();
+        const overlay = document.getElementById('celebrationOverlay');
+        const titleEl = document.getElementById('celebrationTitle');
+        if (overlay && titleEl) {
+          titleEl.textContent = winnerName;
+          overlay.classList.remove('hidden');
+        }
+        restartTimeout = setTimeout(() => {
+          initGame();
+        }, 2600);
+      } else {
+        sound.playHowl(true);
+      }
+    }
+
+    // --- Execute Move ---
+    function executeMove(fromR, fromC, toR, toC) {
+      const player = state.board[fromR][fromC];
+      state.board[fromR][fromC] = 0;
+      state.board[toR][toC] = player;
+      state.selected = null;
+      state.validMoves = [];
+
+      if (state.mode === 'xo') {
+        state.xoMoved[fromR][fromC] = false;
+        state.xoMoved[toR][toC] = true;
+        sound.playSharpBark(player === 1 ? 1.15 : 0.9);
+        if (checkXOWin(player)) {
+          state.celebratingCell = `${toR},${toC}`;
+          endGame(player);
+          return;
+        }
+      } else {
+        const captured = checkSeegaCaptures(toR, toC, player);
+        if (captured > 0) {
+          sound.playHowl(true);
+          state.celebratingCell = `${toR},${toC}`;
+          setTimeout(() => {
+            if (state.celebratingCell === `${toR},${toC}`) {
+              state.celebratingCell = null;
+              renderAll();
+            }
+          }, 800);
+        } else {
+          sound.playSharpBark(player === 1 ? 1.15 : 0.9);
+        }
+
+        const opp = player === 1 ? 2 : 1;
+        if (countPieces(opp) <= 1) {
+          endGame(player);
+          return;
+        }
+      }
+
+      const nextPlayer = player === 1 ? 2 : 1;
+      if (state.mode === 'seega' && !hasAnyMove(nextPlayer)) {
+        if (!hasAnyMove(player)) {
+          const p1c = countPieces(1);
+          const p2c = countPieces(2);
+          endGame(p1c >= p2c ? 1 : 2);
+          return;
+        }
+        state.turn = player;
+      } else {
+        state.turn = nextPlayer;
+      }
+
+      renderAll();
+      scheduleAIIfNeeded();
+    }
+
+    // --- Cell Click Handler ---
+    function handleCellClick(r, c) {
+      if (state.phase === 'over') return;
+      if (state.vsAI && state.turn === 2) return;
+
+      if (state.phase === 'place') {
+        if (state.mode === 'seega' && r === 2 && c === 2) return;
+        if (state.board[r][c] !== 0) return;
+
+        const p = state.turn;
+        state.board[r][c] = p;
+        state.placedCount[p]++;
+        state.turnPlacedInStep++;
+        sound.playSharpBark(p === 1 ? 1.15 : 0.9);
+
+        if (state.placedCount[1] === 12 && state.placedCount[2] === 12) {
+          state.phase = 'move';
+          state.turn = 1;
+          state.turnPlacedInStep = 0;
+        } else {
+          const neededInTurn = Math.min(state.seegaPlaceStep, 12 - (state.placedCount[p] - state.turnPlacedInStep));
+          if (state.turnPlacedInStep >= neededInTurn || state.placedCount[p] >= 12) {
+            state.turn = p === 1 ? 2 : 1;
+            state.turnPlacedInStep = 0;
+          }
+        }
+
+        renderAll();
+        scheduleAIIfNeeded();
+        return;
+      }
+
+      const clickedVal = state.board[r][c];
+      if (clickedVal === state.turn) {
+        state.selected = [r, c];
+        state.validMoves = getValidMoves(r, c);
+        sound.playSharpBark(state.turn === 1 ? 1.25 : 0.95);
+        renderAll();
+        return;
+      }
+
+      if (state.selected && clickedVal === 0) {
+        const isAllowed = state.validMoves.some(([vr, vc]) => vr === r && vc === c);
+        if (isAllowed) {
+          executeMove(state.selected[0], state.selected[1], r, c);
+        }
+      }
+    }
+
+    // --- Smart AI Logic ---
+    function scheduleAIIfNeeded() {
+      if (!state.vsAI || state.turn !== 2 || state.phase === 'over') return;
+      if (aiTimeout) clearTimeout(aiTimeout);
+
+      aiTimeout = setTimeout(() => {
+        if (state.phase === 'place') {
+          const empty = [];
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 5; c++) {
+              if (r === 2 && c === 2) continue;
+              if (state.board[r][c] === 0) empty.push([r, c]);
+            }
+          }
+          const toPlace = Math.min(state.seegaPlaceStep, 12 - state.placedCount[2], empty.length);
+          for (let i = 0; i < toPlace; i++) {
+            const pickIdx = Math.floor(Math.random() * empty.length);
+            const [pr, pc] = empty.splice(pickIdx, 1)[0];
+            state.board[pr][pc] = 2;
+            state.placedCount[2]++;
+          }
+          sound.playSharpBark(0.9);
+          if (state.placedCount[1] === 12 && state.placedCount[2] === 12) {
+            state.phase = 'move';
+            state.turn = 1;
+          } else {
+            state.turn = 1;
+          }
+          state.turnPlacedInStep = 0;
+          renderAll();
+          return;
+        }
+
+        const allMoves = [];
+        const size = state.board.length;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (state.board[r][c] === 2) {
+              const targets = getValidMoves(r, c);
+              for (const [tr, tc] of targets) {
+                let score = Math.random() * 5;
+                if (state.mode === 'seega') {
+                  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+                  for (const [dr, dc] of dirs) {
+                    const mr = tr + dr, mc = tc + dc;
+                    const br = tr + dr * 2, bc = tc + dc * 2;
+                    if (br >= 0 && br < 5 && bc >= 0 && bc < 5 && !(mr === 2 && mc === 2)) {
+                      if (state.board[mr][mc] === 1 && state.board[br][bc] === 2) score += 50;
+                    }
+                  }
+                  if (tr === 2 && tc === 2) score += 15;
+                } else {
+                  if (!state.xoMoved[r][c]) score += 25;
+                  state.board[r][c] = 0;
+                  state.board[tr][tc] = 2;
+                  const oldMoved = state.xoMoved[r][c];
+                  state.xoMoved[r][c] = false;
+                  state.xoMoved[tr][tc] = true;
+                  if (checkXOWin(2)) score += 200;
+                  state.board[tr][tc] = 0;
+                  state.board[r][c] = 2;
+                  state.xoMoved[tr][tc] = false;
+                  state.xoMoved[r][c] = oldMoved;
+                }
+                allMoves.push({ from: [r, c], to: [tr, tc], score });
+              }
+            }
+          }
+        }
+
+        if (allMoves.length === 0) {
+          state.turn = 1;
+          renderAll();
+          return;
+        }
+
+        allMoves.sort((a, b) => b.score - a.score);
+        const best = allMoves[0];
+        executeMove(best.from[0], best.from[1], best.to[0], best.to[1]);
+      }, 480);
+    }
+
+    // --- Render UI ---
+    function renderAll() {
+      document.getElementById('coinCount').textContent = state.coins;
+      const homeCoinEl = document.getElementById('homeCoinCount');
+      if (homeCoinEl) homeCoinEl.textContent = state.coins;
+      const homeTopCoins = document.getElementById('homeTopCoins');
+      if (homeTopCoins) homeTopCoins.textContent = state.coins;
+
+      const p1Breed = getBreed(1);
+      const p2Breed = getBreed(2);
+
+      const homeP1Img = document.getElementById('homeP1Img');
+      if (homeP1Img) {
+        homeP1Img.src = p1Breed.img;
+        homeP1Img.onerror = () => { homeP1Img.src = p1Breed.fallback; };
+        document.getElementById('homeP1Name').textContent = p1Breed.name;
+      }
+      const homeP2Img = document.getElementById('homeP2Img');
+      if (homeP2Img) {
+        homeP2Img.src = p2Breed.img;
+        homeP2Img.onerror = () => { homeP2Img.src = p2Breed.fallback; };
+        document.getElementById('homeP2Name').textContent = p2Breed.name;
+      }
+
+      const p1Avatar = document.getElementById('p1Avatar');
+      p1Avatar.src = p1Breed.img;
+      p1Avatar.onerror = () => { p1Avatar.src = p1Breed.fallback; };
+      document.getElementById('p1BreedName').textContent = p1Breed.name;
+
+      const p2Avatar = document.getElementById('p2Avatar');
+      p2Avatar.src = p2Breed.img;
+      p2Avatar.onerror = () => { p2Avatar.src = p2Breed.fallback; };
+      document.getElementById('p2BreedName').textContent = p2Breed.name;
+      document.getElementById('p2Title').textContent = state.vsAI ? 'فريق الواحة (الذكاء)' : 'فريق الواحة (2)';
+
+      document.getElementById('p1Count').textContent = countPieces(1);
+      document.getElementById('p2Count').textContent = countPieces(2);
+
+      const p1Card = document.getElementById('p1Card');
+      const p2Card = document.getElementById('p2Card');
+      p1Card.style.borderColor = state.turn === 1 ? '#fbbf24' : '#334155';
+      p2Card.style.borderColor = state.turn === 2 ? '#38bdf8' : '#334155';
+
+      const statusText = document.getElementById('statusText');
+      if (state.phase === 'over') {
+        const winner = state.mode === 'xo'
+          ? (checkXOWin(1) ? 1 : 2)
+          : (countPieces(1) > countPieces(2) ? 1 : 2);
+        statusText.textContent = winner === 1
+          ? '🏆 انتهت الجولة: فاز فريق الشفق (+50 عملة)!'
+          : '🏆 انتهت الجولة: فاز فريق الواحة!';
+      } else if (state.phase === 'place') {
+        const rem = state.seegaPlaceStep === 2 ? ` (متبقي ${Math.min(2 - state.turnPlacedInStep, 12 - state.placedCount[state.turn])} في دورك)` : '';
+        statusText.textContent = state.turn === 1
+          ? `دور الشفق (1): ضع كلبك${rem}`
+          : (state.vsAI ? 'الذكاء الاصطناعي يرص كلابه...' : `دور الواحة (2): ضع كلبك${rem}`);
+      } else {
+        statusText.textContent = state.turn === 1
+          ? 'مرحلة الحركة: دور فريق الشفق (1)'
+          : (state.vsAI ? 'الذكاء الاصطناعي يتحرك...' : 'مرحلة الحركة: دور فريق الواحة (2)');
+      }
+
+      const boardEl = document.getElementById('boardContainer');
+      const size = state.board.length;
+      boardEl.className = size === 5 ? 'board-grid-5' : 'board-grid-3';
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const val = state.board[r][c];
+          const isCenterSeega = state.mode === 'seega' && r === 2 && c === 2;
+          const isSelected = state.selected && state.selected[0] === r && state.selected[1] === c;
+          const isValidTarget = state.validMoves.some(([vr, vc]) => vr === r && vc === c);
+          const isPlaceHighlight = state.phase === 'place' && val === 0 && !isCenterSeega && !(state.vsAI && state.turn === 2);
+
+          const cell = document.createElement('div');
+          cell.className = `cell-box border ${
+            isCenterSeega
+              ? 'bg-amber-950/50 border-amber-500/60'
+              : ((r + c) % 2 === 0 ? 'bg-slate-800/90 border-slate-700' : 'bg-slate-800/55 border-slate-700/80')
+          } ${isValidTarget || isPlaceHighlight ? 'valid-target' : ''}`;
+
+          if (isCenterSeega && val === 0) {
+            const centerMark = document.createElement('span');
+            centerMark.className = 'text-amber-400/70 text-xs font-black';
+            centerMark.textContent = '★';
+            cell.appendChild(centerMark);
+          }
+
+          if (val === 1 || val === 2) {
+            const breed = val === 1 ? p1Breed : p2Breed;
+            const img = document.createElement('img');
+            img.src = breed.img;
+            img.alt = breed.name;
+            img.onerror = () => { img.src = breed.fallback; };
+            img.className = `dog-token border-2 ${val === 1 ? 'border-amber-400' : 'border-sky-400'} ${isSelected ? 'dog-selected' : ''} ${state.celebratingCell === `${r},${c}` ? 'dog-celebrate' : ''}`;
+            cell.appendChild(img);
+
+            if (state.mode === 'xo' && !state.xoMoved[r][c]) {
+              const badge = document.createElement('span');
+              badge.className = 'absolute bottom-1 right-1 bg-slate-950/85 text-amber-300 text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-amber-400/40';
+              badge.textContent = 'ثابت';
+              cell.appendChild(badge);
+            }
+          }
+
+          cell.addEventListener('click', () => handleCellClick(r, c));
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    // --- Dog Shop Render ---
+    function renderShop() {
+      const grid = document.getElementById('shopGrid');
+      grid.innerHTML = '';
+
+      DOG_BREEDS.forEach((breed) => {
+        const isUnlocked = state.unlocked.includes(breed.id);
+        const isP1 = state.teamBreed[1] === breed.id;
+        const isP2 = state.teamBreed[2] === breed.id;
+
+        const card = document.createElement('div');
+        card.className = 'bg-slate-800/90 border border-slate-700 rounded-2xl p-3 flex flex-col gap-2.5';
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <img src="${breed.img}" alt="${breed.name}" class="w-16 h-16 rounded-xl object-cover border border-slate-600 shrink-0" />
+            <div class="min-w-0">
+              <div class="font-black text-sm text-white truncate">${breed.name}</div>
+              <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${breed.desc}</div>
+              <div class="text-xs font-bold mt-1 ${isUnlocked ? 'text-emerald-400' : 'text-amber-400'}">
+                ${isUnlocked ? '✓ مملوك' : `🪙 ${breed.price} عملة`}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 mt-auto pt-1">
+            ${
+              isUnlocked
+                ? `
+                  <button data-equip-p1="${breed.id}" type="button" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition ${isP1 ? 'bg-amber-500 text-slate-950' : 'bg-slate-700 hover:bg-slate-600 text-amber-300'}">
+                    ${isP1 ? '✓ فريق الشفق' : 'تعيين للشفق (1)'}
+                  </button>
+                  <button data-equip-p2="${breed.id}" type="button" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition ${isP2 ? 'bg-sky-500 text-slate-950' : 'bg-slate-700 hover:bg-slate-600 text-sky-300'}">
+                    ${isP2 ? '✓ فريق الواحة' : 'تعيين للواحة (2)'}
+                  </button>
+                `
+                : `
+                  <button data-buy="${breed.id}" type="button" class="w-full py-1.5 px-3 rounded-xl text-xs font-black transition ${state.coins >= breed.price ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">
+                    ${state.coins >= breed.price ? `شراء (${breed.price} 🪙)` : `تحتاج ${breed.price - state.coins} 🪙 إضافية`}
+                  </button>
+                `
+            }
+          </div>
+        `;
+
+        const imgEl = card.querySelector('img');
+        imgEl.onerror = () => { imgEl.src = breed.fallback; };
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-buy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-buy');
+          const breed = DOG_BREEDS.find((b) => b.id === id);
+          if (breed && state.coins >= breed.price && !state.unlocked.includes(id)) {
+            state.coins -= breed.price;
+            state.unlocked.push(id);
+            saveProgress();
+            sound.playVictoryFanfare();
+            renderShop();
+            renderAll();
+          }
+        });
+      });
+
+      grid.querySelectorAll('[data-equip-p1]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.teamBreed[1] = btn.getAttribute('data-equip-p1');
+          saveProgress();
+          sound.playSharpBark(1.2);
+          renderShop();
+          renderAll();
+        });
+      });
+
+      grid.querySelectorAll('[data-equip-p2]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.teamBreed[2] = btn.getAttribute('data-equip-p2');
+          saveProgress();
+          sound.playSharpBark(0.95);
+          renderShop();
+          renderAll();
+        });
+      });
+    }
+
+    // --- Event Listeners ---
+    function enterGameScreen(selectedMode) {
+      state.mode = selectedMode;
+      const isSeega = selectedMode === 'seega';
+      document.getElementById('modeSeegaBtn').className = isSeega
+        ? 'bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-2 rounded-xl shadow transition flex items-center gap-1'
+        : 'bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs px-2.5 py-2 rounded-xl transition flex items-center gap-1';
+      document.getElementById('modeXoBtn').className = !isSeega
+        ? 'bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-2 rounded-xl shadow transition flex items-center gap-1'
+        : 'bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs px-2.5 py-2 rounded-xl transition flex items-center gap-1';
+
+      document.getElementById('homeScreen').classList.add('hidden');
+      const gameScreen = document.getElementById('gameScreen');
+      gameScreen.classList.remove('hidden');
+      gameScreen.classList.add('flex');
+      sound.playSharpBark(1.15);
+      initGame();
+    }
+
+    document.getElementById('startSeegaCoverBtn').addEventListener('click', () => enterGameScreen('seega'));
+    document.getElementById('startXoCoverBtn').addEventListener('click', () => enterGameScreen('xo'));
+
+    document.getElementById('backHomeBtn').addEventListener('click', () => {
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('flex');
+      document.getElementById('homeScreen').classList.remove('hidden');
+      renderAll();
+    });
+
+    document.getElementById('homeOpponentBtn').addEventListener('click', () => {
+      state.vsAI = !state.vsAI;
+      document.getElementById('opponentBtn').textContent = state.vsAI ? '🤖' : '👥';
+      document.getElementById('homeOpponentLabel').textContent = state.vsAI ? 'الخصم: ذكاء اصطناعي' : 'الخصم: لاعبان (محلي)';
+      renderAll();
+    });
+
+    document.getElementById('homeShopBtn').addEventListener('click', () => {
+      renderShop();
+      const modal = document.getElementById('shopModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+
+    document.getElementById('modeSeegaBtn').addEventListener('click', () => {
+      state.mode = 'seega';
+      document.getElementById('modeSeegaBtn').className = 'bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-2 rounded-xl shadow transition flex items-center gap-1';
+      document.getElementById('modeXoBtn').className = 'bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs px-2.5 py-2 rounded-xl transition flex items-center gap-1';
+      initGame();
+    });
+
+    document.getElementById('modeXoBtn').addEventListener('click', () => {
+      state.mode = 'xo';
+      document.getElementById('modeXoBtn').className = 'bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-2 rounded-xl shadow transition flex items-center gap-1';
+      document.getElementById('modeSeegaBtn').className = 'bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs px-2.5 py-2 rounded-xl transition flex items-center gap-1';
+      initGame();
+    });
+
+    document.getElementById('opponentBtn').addEventListener('click', (e) => {
+      state.vsAI = !state.vsAI;
+      e.currentTarget.textContent = state.vsAI ? '🤖' : '👥';
+      document.getElementById('homeOpponentLabel').textContent = state.vsAI ? 'الخصم: ذكاء اصطناعي' : 'الخصم: لاعبان (محلي)';
+      initGame();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      initGame();
+    });
+
+    document.getElementById('placeModeToggleBtn').addEventListener('click', (e) => {
+      state.seegaPlaceStep = state.seegaPlaceStep === 2 ? 1 : 2;
+      e.currentTarget.textContent = state.seegaPlaceStep === 2 ? '✌️2' : '☝️1';
+      initGame();
+    });
+
+    document.getElementById('randomPlaceBtn').addEventListener('click', () => {
+      autoRandomPlaceSeega();
+    });
+
+    document.getElementById('testBarkBtn').addEventListener('click', () => {
+      sound.playSharpBark(1.15);
+    });
+
+    document.getElementById('testHowlBtn').addEventListener('click', () => {
+      sound.playHowl(true);
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
+      sound.soundEnabled = !sound.soundEnabled;
+      e.currentTarget.textContent = sound.soundEnabled ? '🔊' : '🔇';
+    });
+
+    document.getElementById('musicToggleBtn').addEventListener('click', (e) => {
+      const isPlaying = sound.toggleMusic();
+      e.currentTarget.classList.toggle('opacity-60', !isPlaying);
+      e.currentTarget.classList.toggle('border-amber-400', isPlaying);
+    });
+
+    document.getElementById('musicStyleSelect').addEventListener('change', (e) => {
+      sound.setMusicStyle(e.target.value);
+    });
+
+    document.getElementById('shopToggleBtn').addEventListener('click', () => {
+      renderShop();
+      const modal = document.getElementById('shopModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+
+    document.getElementById('closeShopBtn').addEventListener('click', () => {
+      const modal = document.getElementById('shopModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('shopModal').addEventListener('click', (e) => {
+      if (e.target.id === 'shopModal') {
+        e.currentTarget.classList.add('hidden');
+        e.currentTarget.classList.remove('flex');
+      }
+    });
+
+    // --- Boot Game ---
+    window.addEventListener('DOMContentLoaded', () => {
+      initGame();
+    });
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(console.error));
+    }
+  </script>
+
+</body>
+</html>
